@@ -1,20 +1,33 @@
-import express, { Application, Request, Response } from "express";
+import express from "express";
 import connectDB from "./config/db";
+import authRoutes from "./modules/auth";
 
-const app: Application = express();
-const PORT: number = 8080;
+const app = express();
+const PORT = 8080;
 
-const connectServer = async () => {
-  await connectDB();
-  app.use(express.json());
+// Middlewares
+app.use(express.json());
 
-  app.use("/", (req: Request, res: Response) => {
-    res.json({ message: "Hello word" });
-  });
+// Routes
+app.get("/", (_req, res) => {
+  res.status(200).json({ message: "Hello world" });
+});
 
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-  });
+app.use("/api/auth", authRoutes);
+
+// Start Server
+const startServer = async () => {
+  try {
+    await connectDB();
+    console.log("Database connected successfully");
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
 };
 
-connectServer();
+startServer();
