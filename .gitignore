@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+/coverage
+
+# Environment files
+.env
+.env*.local
+
+# TypeScript build artifacts
+# This will ignore the directory where your compiled JS files are outputted (commonly 'dist' or 'build')
+dist
+build
+
+# Compiled JavaScript files (if not using a specific output directory like 'dist')
+*.js.map
+*.d.ts
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS and editor files
+.DS_Store
+*.suo
+*.user
+*.pdb
+.vscode-test
