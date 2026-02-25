@@ -1,13 +1,16 @@
 import { Document, model, Schema } from "mongoose";
+import bcrypt from "bcrypt";
 
 export interface IUser extends Document {
   firstname: string;
   lastname: string;
   email: string;
-  password:string;
-  phone:string;
+  password: string;
+  phone: string;
   dob: Date;
-  isProfileCompleted : boolean
+  isProfileCompleted: boolean;
+  refreshToken?: string;
+  comparePassword(canditatePassword:string):Promise<boolean>;
 }
 
 const userSchema = new Schema<IUser>(
@@ -16,6 +19,7 @@ const userSchema = new Schema<IUser>(
       type: String,
       required: true,
       trim: true,
+      index:true,
     },
     lastname: {
       type: String,
@@ -25,33 +29,49 @@ const userSchema = new Schema<IUser>(
     email: {
       type: String,
       required: true,
-      lowercase : true,
+      lowercase: true,
       unique: true,
-      trim :true,
+      trim: true,
+      index:true
     },
-    password:{
-        type:String,
-        required:true,
-        select:false
+    password: {
+      type: String,
+      required: true,
+      select: false,
     },
-    phone:{
-        type:String,
-        required :false,
-        unique :true,
-        sparse :true,
+    phone: {
+      type: String,
+      required: false,
+      unique: true,
+      sparse: true,
     },
     dob: {
       type: Date,
       required: true,
     },
-    isProfileCompleted:{
-        type:Boolean,
-        default: false
-    }
-
+    isProfileCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    refreshToken: {
+      type: String,
+      select: false,
+    },
   },
   { timestamps: true },
 );
+
+
+userSchema.pre("save", async function (this: IUser) {
+  if (!this.isModified("password")) return;
+  this.password = await bcrypt.hash(this.password, 12);
+});
+
+
+userSchema.methods.comparePassword =  async function (this:IUser, canditatePassword:string){
+    return bcrypt.compare(canditatePassword, this.password);
+}
+
 
 
 export const User = model<IUser>("User", userSchema);

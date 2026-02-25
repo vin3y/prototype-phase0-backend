@@ -1,14 +1,18 @@
+import dotenv from 'dotenv';
 import express from "express";
 import connectDB from "./config/db";
 import authRoutes from "./modules/auth";
 
+
+dotenv.config();
+
 const app = express();
 const PORT = 8080;
 
-// Middlewares
+
 app.use(express.json());
 
-// Routes
+
 app.get("/", (_req, res) => {
   res.status(200).json({ message: "Hello world" });
 });

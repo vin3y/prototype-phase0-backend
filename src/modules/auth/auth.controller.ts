@@ -2,6 +2,10 @@ import { Request, Response } from "express";
 import { User } from "../../models/user.model";
 import bcrypt from "bcrypt";
 import { UserProfile } from "../../models/userProfile.model";
+import * as jwt from "jsonwebtoken";
+import { AuthRequest } from "../../middlewares/auth.middleware";
+
+
 
 export const registerUser = async (
   req: Request,
@@ -19,16 +23,13 @@ export const registerUser = async (
       });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-
     const user = await User.create({
       firstname,
       lastname,
       email,
-      password: hashedPassword,
+      password,
       dob,
     });
-
 
     return res.status(201).json({
       statusCode: 201,
@@ -44,12 +45,18 @@ export const registerUser = async (
 };
 
 export const SecondStepRegister = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
 ): Promise<Response> => {
   try {
+
+    const userId = req.user?.userId;
+    
+    if(!userId){
+        return res.status(401).json({statusCode :401, message : "Unauthorized"});
+    }
+
     const {
-      userId,
       yearsOfExperience,
       currentCompany,
       currentRole,
@@ -59,26 +66,26 @@ export const SecondStepRegister = async (
     } = req.body;
 
     const user = await User.findById(userId);
-    if (!user) {
-      return res
-        .status(401)
-        .json({ statusCode: 401, message: "user not found" });
+
+    if(!user){
+        return res.status(401).json({status:401, message:"User not found!"});
     }
 
-    if(user.isProfileCompleted){
-        return res.status(400).json({statusCode:400, message: "user details already filled out"});
+    if (user.isProfileCompleted) {
+      return res
+        .status(400)
+        .json({ statusCode: 400, message: "Profile Already Completed" });
     }
 
     const profile = await UserProfile.create({
-        userId,
-        yearsOfExperience,
-        currentCompany,
-        currentRole,
-        currentSalary,
-        expectedSalary,
-        resumeUrl
+      userId,
+      yearsOfExperience,
+      currentCompany,
+      currentRole,
+      currentSalary,
+      expectedSalary,
+      resumeUrl,
     });
-
 
     user.isProfileCompleted = true;
     await user.save();
@@ -88,13 +95,44 @@ export const SecondStepRegister = async (
       message: "Profile completed successfully",
       profile,
     });
-
-
-
   } catch (error) {
     return res.status(500).json({
       statusCode: 500,
       message: "Server error",
     });
+  }
+};
+
+export const loginUser = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  const { email, password } = req.body;
+
+  try {
+    const user = await User.findOne({ email }).select("+password +refreshToken");
+
+    if (!user || !(await user.comparePassword(password))) {
+       return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    const secret = process.env.JWT_SECRET_KEY as string;
+
+    const expiresIn = (process.env.JWT_KEY_EXPIRY ||
+      "7d") as jwt.SignOptions["expiresIn"];
+
+    const token = jwt.sign(
+      { userId: user._id.toString(), email: user.email },
+      secret,
+      { expiresIn },
+    );
+
+    return res.cookie("accessToken", token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+    });
+  } catch (error) {
+    return res.status(500).json({ statusCode: 500, message: "Server error" });
   }
 };

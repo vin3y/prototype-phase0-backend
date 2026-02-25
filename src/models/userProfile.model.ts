@@ -22,6 +22,8 @@ const userProfileSchema = new Schema<IUserProfile>(
     yearsOfExperience: {
       type: Number,
       required: true,
+      min:0,
+      max:50
     },
     currentCompany: {
       type: String,
@@ -34,10 +36,12 @@ const userProfileSchema = new Schema<IUserProfile>(
     currentSalary: {
       type: Number,
       required: true,
+      min:0
     },
     expectedSalary: {
       type: Number,
       required: true,
+      min:0
     },
     resumeUrl: { type: String, required: false },
   },
