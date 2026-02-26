@@ -11,7 +11,7 @@ router.post("/profileDetails", verifyAccessToken, SecondStepRegister);
 router.post("/post", verifyAccessToken, logoutUser);
 
 //current user
-router.post("/me", verifyAccessToken, getCurrentUser);
+router.get("/me", verifyAccessToken, getCurrentUser);
 
 
 

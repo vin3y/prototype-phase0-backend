@@ -40,6 +40,8 @@ export const registerUser = async (
     user.refreshTokenExpiresAt = refreshExpiry;
     await user.save();
 
+    const safeUser = await User.findById(user._id).select("-password -refreshToken -refreshTokenExpiresAt");
+
     res.cookie("accessToken", accessToken, {
       httpOnly: true,
       secure: false,
@@ -47,7 +49,6 @@ export const registerUser = async (
       maxAge: 15 * 60 * 1000,
     }
     )
-
     res.cookie("refreshToken", refreshToken, {
       httpOnly: true,
       secure: false,
@@ -55,12 +56,10 @@ export const registerUser = async (
       maxAge: 10 * 24 * 60 * 60 * 1000,});
 
 
-
-
     return res.status(201).json({
       statusCode: 201,
       message: "User Registered Successfully",
-      user,
+      user: safeUser,
     });
   } catch (error) {
     return res.status(500).json({
